@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Sales Performance Dashboard</title>
+
+  <!-- Plotly Latest CDN -->
+  <script src="https://cdn.plot.ly/plotly-2.30.0.min.js"></script>
+
+  <style>
+    body {
+      margin: 0;
+      font-family: Arial, sans-serif;
+      background-color: #007DBC; /* Decathlon Blue */
+      color: white;
+    }
+
+    .container {
+      padding: 20px;
+    }
+
+    h1 {
+      text-align: center;
+      margin-bottom: 20px;
+    }
+
+    .upload-box {
+      text-align: center;
+      margin-bottom: 25px;
+    }
+
+    input[type="file"] {
+      padding: 8px;
+      background: white;
+      color: black;
+      border-radius: 5px;
+    }
+
+    .charts {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 25px;
+    }
+
+    .chart {
+      background: white;
+      border-radius: 10px;
+      padding: 10px;
+    }
+
+    @media (min-width: 900px) {
+      .charts {
+        grid-template-columns: 1fr 1fr;
+      }
+      .chart.full {
+        grid-column: span 2;
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <div class="container">
+    <h1>📊 Sales Performance Dashboard</h1>
+
+    <div class="upload-box">
+      <input type="file" id="fileInput" accept=".json">
+    </div>
+
+    <div class="charts">
+      <div id="toChart" class="chart"></div>
+      <div id="qtyChart" class="chart"></div>
+      <div id="donutChart" class="chart full"></div>
+    </div>
+  </div>
+
+  <script>
+    document.getElementById("fileInput").addEventListener("change", handleFile);
+
+    function handleFile(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        const data = JSON.parse(e.target.result);
+        buildDashboard(data);
+      };
+      reader.readAsText(file);
+    }
+
+    function buildDashboard(data) {
+      const families = data.map(d => d.FAMILIES);
+      const toValues = data.map(d => parseFloat(d.TO));
+      const qtyValues = data.map(d => d.QTY);
+
+      const sortedByTO = [...data].sort((a, b) => b.TO - a.TO);
+      const toFamilies = sortedByTO.map(d => d.FAMILIES);
+      const toSortedValues = sortedByTO.map(d => d.TO);
+
+      const sortedByQty = [...data].sort((a, b) => b.QTY - a.QTY);
+      const qtyFamilies = sortedByQty.map(d => d.FAMILIES);
+      const qtySortedValues = sortedByQty.map(d => d.QTY);
+
+      Plotly.newPlot("toChart", [{
+        x: toFamilies,
+        y: toSortedValues,
+        type: "bar",
+        text: toSortedValues.map(v => v.toLocaleString()),
+        textposition: "auto"
+      }], {
+        title: "Families with Highest Total Sales (TO)",
+        xaxis: { title: "Product Families" },
+        yaxis: { title: "Total Sales (TO)" },
+        paper_bgcolor: "white",
+        plot_bgcolor: "white"
+      });
+
+      Plotly.newPlot("qtyChart", [{
+        x: qtyFamilies,
+        y: qtySortedValues,
+        type: "bar",
+        text: qtySortedValues,
+        textposition: "auto"
+      }], {
+        title: "Families with Highest Quantity Sold",
+        xaxis: { title: "Product Families" },
+        yaxis: { title: "Quantity Sold" },
+        paper_bgcolor: "white",
+        plot_bgcolor: "white"
+      });
+
+      Plotly.newPlot("donutChart", [{
+        labels: families,
+        values: toValues,
+        type: "pie",
+        hole: 0.5,
+        textinfo: "label+percent"
+      }], {
+        title: "Sales Contribution by Product Family",
+        paper_bgcolor: "white"
+      });
+    }
+  </script>
+</body>
+</html>
